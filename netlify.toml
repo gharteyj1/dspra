@@ -1,0 +1,55 @@
+# DSPRA / Scatteredseed: Netlify settings.
+# Deploys are made by GitHub Actions (.github/workflows/deploy.yml), not by Netlify's
+# own Git builds. In Netlify: Site configuration → Build & deploy → "Stop builds".
+# There is no build step: `site/` is published as it is.
+
+[build]
+  publish = "site"
+  command = ""
+
+# ---------------------------------------------------------------- security headers
+# Change these only through a ticket. Every new third-party (Stripe.js, analytics,
+# embeds) needs its domain added to the CSP *and* a privacy policy update.
+[[headers]]
+  for = "/*"
+  [headers.values]
+    Content-Security-Policy = "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self'; form-action 'self'; frame-ancestors 'none'; base-uri 'self'; object-src 'none'; upgrade-insecure-requests"
+    Strict-Transport-Security = "max-age=31536000; includeSubDomains"
+    X-Content-Type-Options = "nosniff"
+    X-Frame-Options = "DENY"
+    Referrer-Policy = "strict-origin-when-cross-origin"
+    Permissions-Policy = "camera=(), microphone=(), geolocation=(), usb=(), interest-cohort=()"
+    Cross-Origin-Opener-Policy = "same-origin"
+
+[[headers]]
+  for = "/images/*"
+  [headers.values]
+    Cache-Control = "public, max-age=2592000"
+
+[[headers]]
+  for = "/css/*"
+  [headers.values]
+    Cache-Control = "public, max-age=3600"
+
+[[headers]]
+  for = "/js/*"
+  [headers.values]
+    Cache-Control = "public, max-age=3600"
+
+[[headers]]
+  for = "/checkout/*"
+  [headers.values]
+    X-Robots-Tag = "noindex"
+    Cache-Control = "no-store"
+
+# ---------------------------------------------------------------- redirects
+# Old flat URL guesses → real pages
+[[redirects]]
+  from = "/privacy"
+  to = "/privacy/"
+  status = 301
+
+[[redirects]]
+  from = "/shop"
+  to = "/#collection"
+  status = 301

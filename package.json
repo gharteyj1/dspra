@@ -1,0 +1,16 @@
+{
+  "name": "dspra-site",
+  "private": true,
+  "description": "DSPRA / Scatteredseed — static site, tests and tooling",
+  "scripts": {
+    "build": "python3 tools/build.py",
+    "serve": "python3 -m http.server 4173 --directory site",
+    "test": "playwright test",
+    "test:live": "BASE_URL=${BASE_URL:-https://dspra.netlify.app} playwright test --grep @live",
+    "lint:html": "html-validate \"site/**/*.html\""
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "html-validate": "^9.0.0"
+  }
+}

@@ -1,0 +1,123 @@
+name: Deploy to Netlify
+
+#   push to `staging` → deploy to the staging URL (noindex) → live smoke tests
+#   push to `main`    → approval issue (owner comments "approved") → production → live smoke tests
+#
+# Production deploys ONLY from `main`; `main` only receives release PRs and hotfixes
+# (docs/RELEASE.md). Netlify's own Git builds must be switched off so this is the
+# single deploy path.
+#
+# Secrets (GitHub → Settings → Secrets and variables → Actions):
+#   NETLIFY_AUTH_TOKEN  personal access token from Netlify (User settings → Applications)
+#   NETLIFY_SITE_ID     the site's ID (Site configuration → General → Site details)
+# Variables:
+#   PROD_URL            e.g. https://dspra.co.uk  (falls back to the Netlify URL)
+#   STAGING_URL         e.g. https://staging--dspra.netlify.app
+
+on:
+  push:
+    branches: [main, staging]
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  NETLIFY_CLI: netlify-cli@17
+
+jobs:
+  # ------------------------------------------------------------------ STAGING
+  deploy-staging:
+    if: github.ref == 'refs/heads/staging'
+    runs-on: ubuntu-latest
+    environment: staging
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Keep staging out of search engines
+        run: |
+          cat >> netlify.toml <<'TOML'
+
+          [[headers]]
+            for = "/*"
+            [headers.values]
+              X-Robots-Tag = "noindex, nofollow"
+          TOML
+          printf 'User-agent: *\nDisallow: /\n' > site/robots.txt
+      - name: Deploy to the staging URL
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+        run: npx --yes "$NETLIFY_CLI" deploy --dir=site --alias=staging --message "staging ${GITHUB_SHA::7}"
+
+  smoke-staging:
+    needs: deploy-staging
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: Live smoke tests against staging
+        env:
+          BASE_URL: ${{ vars.STAGING_URL }}
+          CI: true
+        run: |
+          if [ -z "$BASE_URL" ]; then echo "::warning::STAGING_URL variable not set; skipping live tests"; exit 0; fi
+          npx playwright test --grep @live
+
+  # --------------------------------------------------------------- PRODUCTION
+  approve-production:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    permissions:
+      issues: write
+    steps:
+      - name: Wait for the owner to approve
+        uses: trstringer/manual-approval@662b3ddbc7685f897992051e87e1b4b58c07dc03 # v1.9.1
+        with:
+          secret: ${{ github.TOKEN }}
+          approvers: gharteyj1
+          minimum-approvals: 1
+          issue-title: "Deploy ${{ github.sha }} to production"
+          issue-body: "Comment **approved** to put this commit live, or **denied** to cancel. Check the release PR first."
+
+  deploy-production:
+    needs: approve-production
+    runs-on: ubuntu-latest
+    environment: production
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - name: Deploy to production
+        env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          NETLIFY_SITE_ID: ${{ secrets.NETLIFY_SITE_ID }}
+        run: npx --yes "$NETLIFY_CLI" deploy --dir=site --prod --message "prod ${GITHUB_SHA::7}"
+
+  smoke-production:
+    needs: deploy-production
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683 # v4.2.2
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
+        with:
+          node-version: 22
+      - run: npm install --no-audit --no-fund && npx playwright install --with-deps chromium
+      - name: Live smoke tests against production
+        env:
+          BASE_URL: ${{ vars.PROD_URL }}
+          CI: true
+        run: |
+          if [ -z "$BASE_URL" ]; then echo "::warning::PROD_URL variable not set; skipping live tests"; exit 0; fi
+          npx playwright test --grep @live

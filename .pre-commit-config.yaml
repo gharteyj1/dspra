@@ -1,0 +1,16 @@
+# Local pre-commit guard (AENCD-131) — catches secrets BEFORE they are
+# committed, so nothing leaks to GitHub in the first place. Backstops the
+# gitleaks CI workflow (.github/workflows/gitleaks.yml).
+#
+# One-time setup per clone:
+#   pip install pre-commit      # or: pipx install pre-commit / brew install pre-commit
+#   pre-commit install
+#
+# After that, `git commit` runs gitleaks automatically on staged changes.
+# Run over everything on demand: pre-commit run --all-files
+
+repos:
+  - repo: https://github.com/gitleaks/gitleaks
+    rev: v8.21.2
+    hooks:
+      - id: gitleaks

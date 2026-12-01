@@ -1,0 +1,11 @@
+# gitleaks configuration: default rules plus an allowlist for known-safe text.
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Known-safe, non-secret content"
+regexes = [
+  '''4242 ?4242 ?4242 ?4242''',
+  '''4000 ?0000 ?0000 ?(0002|9995|0069|0127)''',
+  '''pi_mock_[a-z0-9]+''',
+]

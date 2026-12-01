@@ -1,0 +1,46 @@
+name: Feature / change
+description: Something new or a change to how the site works or looks
+title: "[Feature] "
+labels: ["type: feature", "status: triage"]
+body:
+  - type: textarea
+    id: story
+    attributes:
+      label: User story
+      description: Who wants it, what they want, and why.
+      placeholder: As a shopper on my phone, I want to see the size guide without leaving the product page, so that I pick the right size first time.
+    validations: { required: true }
+  - type: textarea
+    id: acceptance
+    attributes:
+      label: Acceptance criteria
+      description: Given / When / Then. These become the tests.
+      placeholder: |
+        Given I am on a product page
+        When I tap "size & fit"
+        Then I see chest measurements for XS–2XL without leaving the page
+    validations: { required: true }
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options: [Home, Product pages, Lookbook, Checkout / payments, Fulfilment (Inkthreadable), Content / copy, Brand / design, SEO, Security / privacy, Infrastructure / CI]
+    validations: { required: true }
+  - type: dropdown
+    id: priority
+    attributes:
+      label: Priority
+      options: ["P1 — needed before launch", "P2 — soon after launch", "P3 — nice to have"]
+    validations: { required: true }
+  - type: textarea
+    id: design
+    attributes:
+      label: Design notes or references
+      description: Links, screenshots, canvas artboards.
+  - type: checkboxes
+    id: checks
+    attributes:
+      label: Before starting
+      options:
+        - label: Adds a third-party service, tracker or embed (needs privacy policy + CSP update)
+        - label: Changes prices, delivery or legal copy (owner sign-off needed)

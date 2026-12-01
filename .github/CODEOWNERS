@@ -1,0 +1,10 @@
+# Owner review on everything; deploy, security and policy files called out explicitly.
+# Takes effect when branch protection has "Require review from Code Owners" on.
+*                    @gharteyj1
+/.github/            @gharteyj1
+/netlify.toml        @gharteyj1
+/CLAUDE.md           @gharteyj1
+/SECURITY.md         @gharteyj1
+/docs/RELEASE.md     @gharteyj1
+/site/privacy/       @gharteyj1
+/site/js/data.js     @gharteyj1
