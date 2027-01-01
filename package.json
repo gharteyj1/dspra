@@ -11,6 +11,6 @@
   },
   "devDependencies": {
     "@playwright/test": "1.63.0",
-    "html-validate": "^9.0.0"
+    "html-validate": "^11.30.0"
   }
 }
